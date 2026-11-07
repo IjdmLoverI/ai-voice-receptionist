@@ -138,8 +138,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
 
           <div className="relative" style={{ height: hours.length * HOUR_PX }}>
             {hours.map((h, i) => (
-              <span key={h} className="absolute right-2 -translate-y-1/2 font-mono text-[11px] text-muted" style={{ top: i * HOUR_PX }}>
-                {i === 0 ? "" : DateTime.fromObject({ hour: h }).toFormat("h a")}
+              <span key={h} className={`absolute right-2 font-mono text-[11px] text-muted ${i === 0 ? "translate-y-1" : "-translate-y-1/2"}`} style={{ top: i * HOUR_PX }}>
+                {DateTime.fromObject({ hour: h }).toFormat("h a")}
               </span>
             ))}
           </div>

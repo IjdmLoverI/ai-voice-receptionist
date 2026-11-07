@@ -9,6 +9,7 @@ test.describe("browser call page", () => {
 
     await startCall(page);
     await say(page, "I'd like a short haircut next Tuesday at 3pm", /Shall I book that\?/);
+    await expect(page.getByText("Your turn: hold the mic button or type")).toBeVisible();
     await expect(page.getByRole("region", { name: "Tool calls" }).getByText("Check availability")).toBeVisible();
     await say(page, "yes please", /first and last name/);
     await say(page, name, /phone number/);

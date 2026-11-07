@@ -141,7 +141,8 @@ export function CallConsole({
     (turn: Turn, receivedAt: number, then?: () => void) => {
       const done = () => {
         if (speakingRef.current?.turnId === turn.id) speakingRef.current = null;
-        setActivity((a) => (a === "speaking" ? "idle" : a));
+        // With the voice off the reply goes straight from "thinking" to the caller's turn.
+        setActivity((a) => (a === "speaking" || a === "thinking" ? "idle" : a));
         then?.();
       };
       if (!ttsOn || !("speechSynthesis" in window)) {
