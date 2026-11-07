@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: #f7f3ee;
+  --color-surface: #ffffff;
+  --color-sunken: #f1ebe3;
+  --color-ink: #1f1a16;
+  --color-muted: #6a5f55;
+  --color-line: #e4dbcf;
+  --color-copper: #a3461d;
+  --color-copper-strong: #8a3a16;
+  --color-copper-soft: #f6e4d8;
+  --color-fern: #2d6a46;
+  --color-fern-soft: #e0eee5;
+  --color-plum: #4f548c;
+  --color-plum-soft: #e7e8f4;
+  --color-amber: #8a5a00;
+  --color-amber-soft: #fbefd2;
+  --color-rose: #a8281d;
+  --color-rose-soft: #fbe6e3;
+
+  --shadow-card: 0 1px 2px rgb(31 26 22 / 0.04), 0 4px 16px rgb(31 26 22 / 0.05);
+  --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
+  --animate-bar: bar 0.9s ease-in-out infinite;
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+  }
+  @keyframes bar {
+    0%,
+    100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-canvas: #15120f;
+    --color-surface: #1e1a16;
+    --color-sunken: #26211c;
+    --color-ink: #f4eee6;
+    --color-muted: #b5a99c;
+    --color-line: #3a332c;
+    --color-copper: #e7926a;
+    --color-copper-strong: #f0a785;
+    --color-copper-soft: #3a2519;
+    --color-fern: #7cc79a;
+    --color-fern-soft: #1d3326;
+    --color-plum: #a9aee6;
+    --color-plum-soft: #262844;
+    --color-amber: #f0c36a;
+    --color-amber-soft: #3a2c10;
+    --color-rose: #f2988e;
+    --color-rose-soft: #3d1b18;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-copper);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  background: var(--color-ink);
+  color: var(--color-canvas);
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

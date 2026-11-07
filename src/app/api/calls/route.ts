@@ -1,0 +1,31 @@
+import { z } from "zod";
+import { normalizePhone } from "@/core/nlu/entities";
+import { agentErrorResponse, isGatewayRequest, json, parseBody, problem } from "@/server/http";
+import { getRuntime } from "@/server/runtime";
+
+export const dynamic = "force-dynamic";
+
+const Body = z.object({
+  channel: z.enum(["web", "phone", "simulated"]).default("web"),
+  from: z.string().max(32).optional(),
+  providerCallId: z.string().max(64).optional(),
+});
+
+/** Starts a call. Browser calls are open (demo); phone and simulated calls come from the gateway. */
+export async function POST(request: Request) {
+  const parsed = await parseBody(request, Body);
+  if ("response" in parsed) return parsed.response;
+  const { channel, from, providerCallId } = parsed.data;
+  if (channel !== "web" && !isGatewayRequest(request)) return problem(401, "unauthorized");
+  try {
+    const { agent } = await getRuntime();
+    const { call, greeting } = await agent.startCall({
+      channel,
+      from: from ? (normalizePhone(from) ?? undefined) : undefined,
+      providerCallId,
+    });
+    return json({ callId: call.id, brain: call.brain, greeting }, 201);
+  } catch (error) {
+    return agentErrorResponse(error);
+  }
+}
