@@ -354,7 +354,10 @@ export function CallConsole({
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section aria-labelledby="call-heading" className="flex min-h-[640px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]">
+      <section
+        aria-labelledby="call-heading"
+        className="flex min-h-[600px] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)] lg:h-[calc(100dvh-210px)] lg:max-h-[900px]"
+      >
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4">
           <div className="relative grid size-11 place-items-center rounded-full bg-copper text-white dark:text-canvas" aria-hidden="true">
             {live && activity === "listening" && <span className="absolute inset-0 rounded-full bg-copper animate-pulse-ring" />}
@@ -399,7 +402,7 @@ export function CallConsole({
         <div
           ref={scrollRef}
           tabIndex={0}
-          className="flex-1 space-y-4 overflow-y-auto bg-canvas/40 px-4 py-5 sm:px-6"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-canvas/40 px-4 py-5 sm:px-6"
           role="log"
           aria-label="Live transcript"
           aria-live="polite"

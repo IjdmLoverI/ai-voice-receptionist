@@ -176,15 +176,22 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                   const top = ((startMin - bounds.start) / 60) * HOUR_PX;
                   const height = Math.max(24, ((endMin - startMin) / 60) * HOUR_PX - 2);
                   const time = DateTime.fromISO(appt.start).setZone(zone).toFormat("h:mm");
-                  const content = (
-                    <>
-                      <span className="block font-mono text-[10px] opacity-80">
-                        {time} {appt.callId && <PhoneCall className="inline size-2.5" aria-label="booked by the AI" />}
+                  const aiIcon = appt.callId && <PhoneCall className="inline size-2.5" aria-hidden="true" />;
+                  // Short slots (a 20-minute trim) get a single line so the name stays readable.
+                  const content =
+                    height < 40 ? (
+                      <span className="block truncate">
+                        <span className="font-mono text-[10px] opacity-80">{time}</span> <span className="font-semibold">{appt.customerName}</span> {aiIcon}
                       </span>
-                      <span className="block truncate font-semibold">{appt.customerName}</span>
-                      {height > 44 && <span className="block truncate opacity-80">{service?.name}</span>}
-                    </>
-                  );
+                    ) : (
+                      <>
+                        <span className="block font-mono text-[10px] opacity-80">
+                          {time} {aiIcon}
+                        </span>
+                        <span className="block truncate font-semibold">{appt.customerName}</span>
+                        {height > 44 && <span className="block truncate opacity-80">{service?.name}</span>}
+                      </>
+                    );
                   const style = {
                     top,
                     height,
@@ -225,7 +232,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                 {closed && <span className="ml-2 font-normal text-muted">Closed</span>}
               </h3>
               {list.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-muted">{closed ? "No bookings." : "Free all day."}</p>
+                <p className="px-4 py-3 text-sm text-muted">{closed || d < now.startOf("day") ? "No bookings." : "Free all day."}</p>
               ) : (
                 <ul className="divide-y divide-line">
                   {list.map((a) => {

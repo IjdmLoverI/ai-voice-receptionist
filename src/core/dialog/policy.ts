@@ -1,5 +1,6 @@
 import { DateTime } from "luxon";
 import type { Brain, BrainContext, BrainReply } from "../agent/brain";
+import { scoreSentiment } from "../analysis/analysis";
 import { hasDateOrTime } from "../nlu/datetime";
 import { lastFour, matchService } from "../nlu/entities";
 import { understand, type Expectation, type Understanding } from "../nlu/intents";
@@ -155,7 +156,8 @@ export class DemoBrain implements Brain {
   }
 
   private async transfer(ctx: BrainContext, state: DemoState, nlu: Understanding): Promise<string> {
-    const out = await ctx.callTool("transfer_call", { reason: nlu.text.slice(0, 120) || "caller asked for a person" });
+    const upset = scoreSentiment([nlu.text]).label === "negative";
+    const out = await ctx.callTool("transfer_call", { reason: upset ? "upset caller asked for a person" : "caller asked for a person" });
     if (out.ok) {
       resetFlow(state);
       return "Of course. I'm transferring you to the front desk now. One moment, please.";
@@ -269,7 +271,7 @@ export class DemoBrain implements Brain {
         }
         return anythingElse(state, "Okay.");
       case "transfer_offer":
-        if (yes) return this.transfer(ctx, state, { ...nlu, text: "caller accepted a transfer after misunderstandings" });
+        if (yes) return this.transfer(ctx, state, { ...nlu, text: "" });
         state.misses = 0;
         return "Okay, let's try again. What can I help you with?";
       default:
