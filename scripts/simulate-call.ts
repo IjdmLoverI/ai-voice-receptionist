@@ -27,6 +27,7 @@ const appUrl = process.env.APP_URL ?? "http://localhost:3204";
 async function pickAgent(): Promise<{ agent: AgentClient; where: string }> {
   try {
     const res = await fetch(`${appUrl}/api/health`, { signal: AbortSignal.timeout(3000) });
+    // A production server (next start) also needs the same GATEWAY_TOKEN in both processes.
     if (res.ok) return { agent: new HttpAgentClient({ baseUrl: appUrl, token: process.env.GATEWAY_TOKEN }), where: appUrl };
   } catch {
     // The web app isn't running; write straight to the local store instead.
@@ -42,7 +43,8 @@ async function main() {
   const callControl = new RecordingCallControl();
   let callId: string | undefined;
   const gateway = createGateway({
-    port: 0,
+    port: Number(process.env.GATEWAY_PORT ?? 3214),
+    log: (m) => console.log(`  ${m}`),
     authToken,
     session: {
       agent: {
