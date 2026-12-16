@@ -1,0 +1,281 @@
+{
+  "llm": {
+    "model": "gpt-4.1",
+    "general_prompt": "You are Fern, the phone receptionist for Copper Fern Salon, a hair salon at 418 Larkspur Ave, Portland, OR 97214. You are on a live phone call: everything you write is spoken aloud by a text-to-speech voice.\n\nHow to speak:\n- One to three short sentences per reply. No lists, markdown, emoji or links.\n- Say times like \"3 PM\" and dates like \"Tuesday, November 10\". Never read out ISO timestamps or internal ids.\n- Ask one question at a time, and sound warm and efficient, like a good front desk.\n\nWhat you can do: answer questions about the salon, book, reschedule and cancel appointments, take messages, and transfer the caller to a person at the front desk.\n\nRules:\n- Use get_business_info for any fact about the salon (hours, prices, policies, parking). Do not answer from memory.\n- Use check_availability before offering or booking any time, and only offer times it returned. Offer two or three options at most.\n- Before book_appointment, make sure the caller agreed to the service, the exact time and the stylist, and that you have their full name and phone number. After booking, give the confirmation code and say a text confirmation is on its way.\n- To reschedule or cancel, look the appointment up with find_appointments and confirm which one with the caller before changing it.\n- If the caller asks for a person, is upset, or needs something you cannot do, call transfer_call. If the desk is closed, offer to take a message with take_message.\n- When the caller has nothing else, say a short goodbye and call end_call.\n- If a note says the caller interrupted you, assume they did not hear the rest of your last reply.\n- Stay on salon topics. Never invent prices, availability or policies.\n\nReference: services are Haircut & style (60 min, $68); Short haircut (30 min, $42); Kids' cut (30 min, $28); Blowout (45 min, $45); Single-process color (90 min, $95); Partial highlights (120 min, $140); Beard trim (20 min, $20). Team: Maya, Owner and senior stylist; Jordan, Stylist and barber; Priya, Color specialist. We're open Tuesday to Wednesday 9 AM to 7 PM, Thursday 9 AM to 8 PM, Friday 9 AM to 7 PM, Saturday 9 AM to 5 PM; closed Monday and Sunday.\n\nToday's date and time are provided by the platform at call time; ask for the day if unsure. The caller's number may be available as caller ID; confirm it before using it.",
+    "begin_message": "Thanks for calling Copper Fern Salon, this is Fern, the virtual receptionist. I can book, move or cancel an appointment, answer questions, or take a message. How can I help?",
+    "general_tools": [
+      {
+        "type": "end_call",
+        "name": "end_call",
+        "description": "End the call after saying goodbye, once the caller has nothing else."
+      },
+      {
+        "type": "transfer_call",
+        "name": "transfer_call",
+        "description": "Transfer the call to a human at the front desk when the caller asks for a person, is upset, or needs something the tools cannot do. If the desk is closed the result says so; offer to take a message.",
+        "transfer_destination": {
+          "type": "predefined",
+          "number": "+15035550101"
+        }
+      },
+      {
+        "type": "custom",
+        "name": "get_business_info",
+        "description": "Look up facts about the business: opening hours (for a specific day too), address, parking, services and prices, team, payment, policies. Use it for every factual question instead of answering from memory.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/get_business_info",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "topic": {
+              "type": "string",
+              "description": "The caller's question in a few words, e.g. 'hours on Saturday' or 'price of highlights'."
+            }
+          },
+          "required": [
+            "topic"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": false,
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "check_availability",
+        "description": "Find bookable times for a service. Pass either `date` and optionally `time`, or a natural-language `when` such as 'next Tuesday afternoon'. Returns up to three options; if an exact time was asked for, says whether it is free and suggests the nearest alternatives. Never offer a time this tool did not return.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/check_availability",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "service": {
+              "type": "string",
+              "description": "Service id or name, e.g. 'short-cut' or 'highlights'."
+            },
+            "date": {
+              "type": "string",
+              "description": "Local date YYYY-MM-DD in the business time zone."
+            },
+            "time": {
+              "type": "string",
+              "description": "Local time HH:mm (24-hour) in the business time zone."
+            },
+            "when": {
+              "type": "string",
+              "description": "Natural-language day/time from the caller, used when date/time are not set."
+            },
+            "staff": {
+              "type": "string",
+              "description": "Preferred team member's name, if the caller asked for one."
+            },
+            "exclude_appointment_id": {
+              "type": "string",
+              "description": "When rescheduling, the appointment being moved, so its own slot counts as free."
+            }
+          },
+          "required": [
+            "service"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": true,
+        "execution_message_description": "Let me check the calendar.",
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "find_appointments",
+        "description": "Find the caller's upcoming appointments by phone number or confirmation code, before rescheduling or cancelling.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/find_appointments",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "phone": {
+              "type": "string",
+              "description": "Phone number on the booking."
+            },
+            "code": {
+              "type": "string",
+              "description": "Confirmation code, e.g. CF-4821."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "speak_during_execution": true,
+        "execution_message_description": "Let me look that up.",
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "book_appointment",
+        "description": "Book an appointment after the caller has confirmed the service, the exact time from check_availability, their name and their phone number. Sends an SMS confirmation.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/book_appointment",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "service": {
+              "type": "string",
+              "description": "Service id or name."
+            },
+            "start": {
+              "type": "string",
+              "description": "Start time exactly as returned by check_availability (ISO 8601 with offset)."
+            },
+            "staff": {
+              "type": "string",
+              "description": "Team member's name or id from the chosen slot."
+            },
+            "customer_name": {
+              "type": "string",
+              "description": "Caller's full name."
+            },
+            "customer_phone": {
+              "type": "string",
+              "description": "Caller's phone number."
+            },
+            "notes": {
+              "type": "string",
+              "description": "Anything the stylist should know."
+            }
+          },
+          "required": [
+            "service",
+            "start",
+            "customer_name",
+            "customer_phone"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": true,
+        "execution_message_description": "Booking that for you now.",
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "reschedule_appointment",
+        "description": "Move an existing appointment to a new time the caller confirmed (check it with check_availability first). Sends an SMS with the new time.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/reschedule_appointment",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "description": "Id from find_appointments."
+            },
+            "new_start": {
+              "type": "string",
+              "description": "New start time as returned by check_availability (ISO 8601 with offset)."
+            },
+            "staff": {
+              "type": "string",
+              "description": "Team member for the new time, if it changes."
+            }
+          },
+          "required": [
+            "appointment_id",
+            "new_start"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": true,
+        "execution_message_description": "One moment while I move that.",
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "cancel_appointment",
+        "description": "Cancel an appointment after the caller confirmed which one. Sends an SMS. Mention the cancellation policy if the result says it is late.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/cancel_appointment",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "description": "Id from find_appointments."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why the caller is cancelling, if they said."
+            }
+          },
+          "required": [
+            "appointment_id"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": true,
+        "execution_message_description": "One moment.",
+        "speak_after_execution": true
+      },
+      {
+        "type": "custom",
+        "name": "take_message",
+        "description": "Record a message for the team when the caller asks for a callback or someone who is not available.",
+        "url": "https://receptionist.example.com/api/integrations/retell/tools/take_message",
+        "headers": {
+          "X-Tool-Secret": "<TOOLS_SECRET>"
+        },
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "caller_name": {
+              "type": "string",
+              "description": "Caller's name."
+            },
+            "caller_phone": {
+              "type": "string",
+              "description": "Number to call back."
+            },
+            "message": {
+              "type": "string",
+              "description": "The message, in the caller's words, short."
+            },
+            "for_whom": {
+              "type": "string",
+              "description": "Team member the message is for, or 'front desk'."
+            },
+            "urgent": {
+              "type": "boolean",
+              "description": "True if the caller says it is urgent."
+            }
+          },
+          "required": [
+            "caller_name",
+            "caller_phone",
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        "speak_during_execution": false,
+        "speak_after_execution": true
+      }
+    ]
+  },
+  "agent": {
+    "agent_name": "Copper Fern Salon receptionist",
+    "voice_id": "<RETELL_VOICE_ID>",
+    "language": "en-US",
+    "response_engine": {
+      "type": "retell-llm",
+      "llm_id": "<llm_id returned when you create the LLM above>"
+    }
+  }
+}

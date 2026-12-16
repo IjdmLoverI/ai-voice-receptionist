@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ExportCard } from "@/components/settings/export-card";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { describeIntegrations } from "@/core/runtime";
@@ -35,6 +36,7 @@ export default async function SettingsPage() {
               Real providers switch on with environment variables (see <code className="font-mono">.env.example</code>). Keys are never shown here.
             </p>
           </Card>
+          <ExportCard />
         </div>
       </div>
     </>
