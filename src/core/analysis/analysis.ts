@@ -74,7 +74,8 @@ export function summarizeCall(call: Pick<CallRecord, "events" | "control" | "tur
   }
   const questions = call.events
     .filter((x) => x.name === "get_business_info")
-    .map((x) => String((x.input as { topic?: string }).topic ?? ""))
+    .filter((x) => x.ok)
+    .map((x) => String(((out(x).answers as { topic?: string }[] | undefined) ?? [])[0]?.topic ?? ""))
     .filter(Boolean);
   if (questions.length) parts.push(`Answered questions about ${[...new Set(questions)].slice(0, 3).join(", ")}.`);
   if (call.control?.action === "transfer") parts.push(`Transferred to the front desk (${call.control.reason}).`);

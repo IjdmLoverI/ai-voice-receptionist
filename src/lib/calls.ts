@@ -18,7 +18,7 @@ export function callerLabel(call: CallRecord): { name: string; detail: string } 
     }
   }
   const detail = call.from ? formatPhone(call.from) : CHANNEL_LABEL[call.channel];
-  return { name: name ?? (call.from ? formatPhone(call.from) : "Unknown caller"), detail };
+  return { name: name ?? (call.from ? formatPhone(call.from) : call.channel === "web" ? "Web caller" : "Unknown caller"), detail };
 }
 
 export const CHANNEL_LABEL: Record<Channel, string> = {

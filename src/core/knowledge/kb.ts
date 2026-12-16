@@ -7,6 +7,7 @@ import { dayKeyOf, speakTime, wallTime } from "../scheduling/time";
 
 export interface KnowledgeHit {
   id: string;
+  /** Short topic label, used in call summaries ("opening hours", "parking"). */
   title: string;
   answer: string;
   score: number;
@@ -127,13 +128,13 @@ export function searchKnowledge(query: string, settings: BusinessSettings, now: 
     const answer = when.date
       ? describeDayHours(settings, when.date)
       : describeWeeklyHours(settings) + upcomingClosures(settings, local);
-    hits.push({ id: "hours", title: "Opening hours", answer, score: hoursScore + (when.date ? 1 : 0) });
+    hits.push({ id: "hours", title: "opening hours", answer, score: hoursScore + (when.date ? 1 : 0) });
   }
 
   const b = settings.business;
   const locationScore = score(query, ["where", "address", "located", "location", "directions", "find you", "near", "neighborhood"]);
   if (locationScore > 0) {
-    hits.push({ id: "location", title: "Address", answer: `We're at ${b.address}.`, score: locationScore });
+    hits.push({ id: "location", title: "the address", answer: `We're at ${b.address}.`, score: locationScore });
   }
 
   const priceScore = score(query, ["price", "prices", "cost", "how much", "charge", "rate", "expensive", "cheap"]);
@@ -144,12 +145,12 @@ export function searchKnowledge(query: string, settings: BusinessSettings, now: 
       const s = settings.services.find((sv) => sv.id === service.serviceId)!;
       hits.push({
         id: `service:${s.id}`,
-        title: s.name,
+        title: `${s.name.toLowerCase()} pricing`,
         answer: `${s.name} costs $${s.priceUsd} and takes about ${durationText(s.durationMin)}. ${s.description}`,
         score: Math.max(priceScore, serviceScore) + 2,
       });
     } else {
-      hits.push({ id: "services", title: "Services and prices", answer: servicesText(settings), score: Math.max(priceScore, serviceScore) });
+      hits.push({ id: "services", title: "services and prices", answer: servicesText(settings), score: Math.max(priceScore, serviceScore) });
     }
   }
 
@@ -157,7 +158,7 @@ export function searchKnowledge(query: string, settings: BusinessSettings, now: 
   if (staffScore > 0 && /\b(who|stylist|team|staff|barber|colorist|work)\b/.test(q)) {
     hits.push({
       id: "team",
-      title: "Team",
+      title: "the team",
       answer: `Our team is ${settings.staff.map((s) => `${s.name}, ${s.role.toLowerCase()}`).join("; ")}.`,
       score: staffScore,
     });
@@ -165,12 +166,12 @@ export function searchKnowledge(query: string, settings: BusinessSettings, now: 
 
   const contactScore = score(query, ["email", "website", "web site", "phone number", "contact", "instagram"]);
   if (contactScore > 0) {
-    hits.push({ id: "contact", title: "Contact", answer: `You can email ${b.email} or visit ${b.website}.`, score: contactScore });
+    hits.push({ id: "contact", title: "contact details", answer: `You can email ${b.email} or visit ${b.website}.`, score: contactScore });
   }
 
   for (const entry of settings.faq) {
     const s = score(query, entry.keywords, entry.question);
-    if (s > 0) hits.push({ id: `faq:${entry.id}`, title: entry.question, answer: entry.answer, score: s });
+    if (s > 0) hits.push({ id: `faq:${entry.id}`, title: entry.id.replace(/-/g, " "), answer: entry.answer, score: s });
   }
 
   return hits.sort((a, b2) => b2.score - a.score);

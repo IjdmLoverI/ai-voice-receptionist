@@ -71,7 +71,7 @@ export default async function OverviewPage() {
                 <p className="min-w-0 flex-1 text-sm text-muted">{call.summary ?? "In progress…"}</p>
                 <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
                   <OutcomeBadge outcome={call.outcome} status={call.status} />
-                  <SentimentTag sentiment={call.sentiment} />
+                  {call.status !== "active" && <SentimentTag sentiment={call.sentiment} />}
                 </div>
               </li>
             ))}

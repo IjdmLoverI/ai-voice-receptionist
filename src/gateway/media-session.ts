@@ -130,11 +130,16 @@ export class MediaSession {
       onSpeechStarted: () => this.bargeIn("stt"),
       onError: (error) => this.log(`stt error: ${error.message}`),
     });
-    const { callId, greeting } = await this.deps.agent.start({
-      channel: this.deps.channel ?? "phone",
-      from: params.from,
-      providerCallId: start.callSid,
-    });
+    let started: Awaited<ReturnType<AgentClient["start"]>>;
+    try {
+      started = await this.deps.agent.start({ channel: this.deps.channel ?? "phone", from: params.from, providerCallId: start.callSid });
+    } catch (error) {
+      // Without an agent there is nothing to say; end the stream so Twilio hangs up instead of holding silence.
+      this.log(`could not start the call: ${(error as Error).message}`);
+      await this.shutdown();
+      return;
+    }
+    const { callId, greeting } = started;
     this.callId = callId;
     this.metrics = { turnId: greeting.id };
     this.log(`call ${callId} started`);
