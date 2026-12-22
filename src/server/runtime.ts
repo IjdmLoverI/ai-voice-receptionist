@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { sweepStaleCalls } from "@/core/agent/agent";
 import { seedDemoData } from "@/core/demo/seed";
 import type { Db } from "@/core/domain/types";
+import { resetDue } from "./rate-limit";
 import { createRuntime, type Runtime } from "@/core/runtime";
 
 const cache = globalThis as unknown as { __receptionist?: { runtime: Runtime; ready: Promise<void> } };
@@ -24,7 +25,12 @@ export async function getRuntime(): Promise<Runtime> {
     cache.__receptionist = undefined;
     throw error;
   }
-  return cache.__receptionist.runtime;
+  const { runtime } = cache.__receptionist;
+  const hours = Number(process.env.DEMO_RESET_HOURS);
+  if (hours > 0 && (await runtime.store.read((db) => resetDue(db.meta.seededAt, new Date(), hours)))) {
+    await seedDemoData(runtime.store, DateTime.now());
+  }
+  return runtime;
 }
 
 /** Fresh view of the data, closing calls that went quiet and keeping the log bounded. */

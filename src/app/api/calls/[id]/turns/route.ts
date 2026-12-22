@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agentErrorResponse, isGatewayRequest, json, parseBody, problem } from "@/server/http";
+import { agentErrorResponse, isGatewayRequest, json, limiter, parseBody, problem, tooManyRequests } from "@/server/http";
 import { getRuntime } from "@/server/runtime";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,8 @@ const Body = z.object({
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const limited = tooManyRequests(request, limiter("turn"));
+  if (limited) return limited;
   const { id } = await params;
   const parsed = await parseBody(request, Body);
   if ("response" in parsed) return parsed.response;

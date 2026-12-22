@@ -2,6 +2,15 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { CallEndedError, CallNotFoundError } from "@/core/agent/agent";
+import { RateLimiter, clientKey } from "./rate-limit";
+
+const perMinute = (name: string, fallback: number) => Number(process.env[name]) || fallback;
+const limiters = globalThis as unknown as { __rl?: { start: RateLimiter; turn: RateLimiter } };
+/** Limits per address per minute; set RATE_LIMIT_CALLS / RATE_LIMIT_TURNS to change them. */
+export function limiter(kind: "start" | "turn"): RateLimiter {
+  limiters.__rl ??= { start: new RateLimiter(perMinute("RATE_LIMIT_CALLS", 20), 60_000), turn: new RateLimiter(perMinute("RATE_LIMIT_TURNS", 120), 60_000) };
+  return limiters.__rl[kind];
+}
 
 export function json(data: unknown, status = 200): NextResponse {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store" } });
@@ -40,6 +49,12 @@ export function isGatewayRequest(request: Request): boolean {
   const header = request.headers.get("authorization") ?? "";
   if (!token) return process.env.NODE_ENV !== "production" && header.startsWith("Bearer ");
   return safeEqual(header, `Bearer ${token}`);
+}
+
+/** Public demo guard: a few calls and many turns per minute for each browser address. Gateway calls are not limited. */
+export function tooManyRequests(request: Request, limiter: RateLimiter): NextResponse | null {
+  if (isGatewayRequest(request) || limiter.allow(clientKey(request))) return null;
+  return problem(429, "rate_limited", "Too many requests. Please wait a minute and try again.");
 }
 
 export function agentErrorResponse(error: unknown): NextResponse {
