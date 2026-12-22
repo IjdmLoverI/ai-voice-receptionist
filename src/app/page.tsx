@@ -49,7 +49,7 @@ export default async function OverviewPage() {
         <Stat label="Reply time, p50" value={formatMs(percentile(latencies, 50))} hint={`p95 ${formatMs(percentile(latencies, 95))} · server side`} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card>
           <CardHeader
             title="Recent calls"
@@ -62,14 +62,14 @@ export default async function OverviewPage() {
           <ul className="divide-y divide-line">
             {db.calls.slice(0, 6).map((call) => (
               <li key={call.id} className="flex flex-col gap-1 px-5 py-3.5 sm:flex-row sm:items-start sm:gap-4">
-                <div className="w-44 shrink-0">
+                <div className="min-w-0 sm:w-44 sm:shrink-0">
                   <Link href={`/calls/${call.id}`} className="font-semibold underline-offset-4 hover:text-copper hover:underline">
                     {callerLabel(call).name}
                   </Link>
                   <p className="text-xs text-muted">{formatDayTime(call.startedAt, zone, now)}</p>
                 </div>
                 <p className="min-w-0 flex-1 text-sm text-muted">{call.summary ?? "In progress…"}</p>
-                <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                   <OutcomeBadge outcome={call.outcome} status={call.status} />
                   {call.status !== "active" && <SentimentTag sentiment={call.sentiment} />}
                 </div>

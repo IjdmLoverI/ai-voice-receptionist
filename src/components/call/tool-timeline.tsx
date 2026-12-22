@@ -41,7 +41,7 @@ export function ToolEventItem({ event, offset }: { event: ToolEvent; offset?: st
       </p>
       <details className="mt-1 text-xs">
         <summary className="inline-block cursor-pointer py-1 text-muted hover:text-ink">Raw JSON</summary>
-        <pre className="mt-1 max-h-56 overflow-auto rounded-lg bg-sunken p-2 font-mono text-[11px] leading-snug whitespace-pre-wrap">
+        <pre className="mt-1 rounded-lg bg-sunken p-2 font-mono text-[11px] leading-snug break-words whitespace-pre-wrap">
           {JSON.stringify({ input: event.input, output: event.output }, null, 2)}
         </pre>
       </details>

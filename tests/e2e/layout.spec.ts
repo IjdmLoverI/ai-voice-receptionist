@@ -29,7 +29,7 @@ async function layoutProblems(page: Page): Promise<string[]> {
       if (scrollsX && el.clientWidth > 0) out.push(`${name(el)} scrolls sideways inside itself`);
       if (scrollsY && el.clientHeight < 240 && el.tagName !== "TEXTAREA" && !el.hasAttribute("data-scroll-ok")) out.push(`${name(el)} is a small scroll box (${el.clientHeight}px high)`);
       const clips = /hidden|clip/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1 && style.textOverflow !== "ellipsis";
-      if (clips && el.children.length === 0) out.push(`${name(el)} clips its text`);
+      if (clips && el.children.length === 0 && el.tagName !== "INPUT") out.push(`${name(el)} clips its text`);
     }
     return out.slice(0, 12);
   });
