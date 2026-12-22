@@ -93,10 +93,10 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
       }}
       className="space-y-6"
     >
-      <fieldset disabled={readOnly} className="space-y-6">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         <Card>
           <CardHeader title="Business" id="business-heading" />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
             <div>
               <label htmlFor="b-name" className={labelCls}>
                 Business name
@@ -138,7 +138,7 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
 
         <Card>
           <CardHeader title="Greeting and voice" />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor="greeting" className={labelCls}>
                 Greeting (the first thing callers hear)
