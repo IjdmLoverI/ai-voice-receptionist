@@ -13,7 +13,7 @@ Put it behind HTTPS (Caddy, Cloudflare, a platform proxy) for a public address. 
 
 ## Memory and disk
 
-- About 150 MB of memory while running (Next.js standalone server, no database).
+- A single Next.js standalone process with no database; a 512 MB container limit is a safe starting point (not yet measured).
 - Data is one JSON file in the `demo-data` volume (`/data/store.json`), a few hundred KB.
 - The image is built once; the build itself needs about 2 GB of memory.
 
