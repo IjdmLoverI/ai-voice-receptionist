@@ -13,7 +13,7 @@ Put it behind HTTPS (Caddy, Cloudflare, a platform proxy) for a public address. 
 
 ## Memory and disk
 
-- A single Next.js standalone process with no database; a 512 MB container limit is a safe starting point (not yet measured).
+- Measured in CI (GitHub Actions, compose smoke job): image 333 MB; idle memory 52 MiB right after start. A 512 MB container limit leaves plenty of room.
 - Data is one JSON file in the `demo-data` volume (`/data/store.json`), a few hundred KB.
 - The image is built once; the build itself needs about 2 GB of memory.
 
