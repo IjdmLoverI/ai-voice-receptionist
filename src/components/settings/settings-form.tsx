@@ -91,7 +91,7 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
         e.preventDefault();
         void save();
       }}
-      className="space-y-6"
+      className="min-w-0 space-y-6"
     >
       <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         <Card>
