@@ -7,7 +7,7 @@ import { say, startCall, transcript } from "./helpers";
  */
 const SIZES = [
   { label: "390", width: 390, height: 844, name: "Robin Okafor", phone: "503 555 0188", day: "Thursday" },
-  { label: "1440", width: 1440, height: 960, name: "Sam Rivera", phone: "503 555 0199", day: "Friday" },
+  { label: "1440", width: 1440, height: 960, name: "Sam Rivera", phone: "503 555 0199", day: "Wednesday" },
 ];
 
 async function shot(page: Page, size: string, name: string, fullPage = false) {
@@ -25,7 +25,7 @@ for (const size of SIZES) {
     await shot(page, size.label, "1-overview");
 
     await startCall(page);
-    await say(page, `I'd like a short haircut next ${size.day} at 11am`, /Shall I book that\?/);
+    await say(page, `I'd like a short haircut next ${size.day} at 4pm`, /Shall I book that\?/);
     await say(page, "yes please", /first and last name/);
     await say(page, size.name, /phone number/);
     await say(page, size.phone, /You're all set/);
