@@ -44,6 +44,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-report
@@ -69,5 +75,12 @@ jobs:
       - name: Show logs if it failed
         if: failure()
         run: docker compose logs --tail 80
+      - name: Image size and idle memory
+        run: |
+          sleep 20
+          {
+            docker image ls --format "image {{.Repository}}:{{.Tag}} {{.Size}}" | grep -i app
+            docker stats --no-stream --format "memory {{.Name}} {{.MemUsage}}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - run: docker compose down -v
         if: always()
