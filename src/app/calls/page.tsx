@@ -53,10 +53,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
             </Link>
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+          <div>
+            <table className="block w-full text-left text-sm xl:table">
               <caption className="sr-only">Calls, newest first</caption>
-              <thead className="border-b border-line text-xs tracking-wide text-muted uppercase">
+              <thead className="hidden border-b border-line text-xs tracking-wide text-muted uppercase xl:table-header-group">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">
                     Caller
@@ -78,13 +78,13 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="block divide-y divide-line xl:table-row-group">
                 {calls.map((call) => {
                   const who = callerLabel(call);
                   const Icon = CHANNEL_ICON[call.channel];
                   return (
-                    <tr key={call.id} className="align-top transition-colors hover:bg-sunken/60">
-                      <td className="px-5 py-3.5">
+                    <tr key={call.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3.5 align-top transition-colors hover:bg-sunken/60 xl:table-row xl:p-0">
+                      <td className="basis-full xl:table-cell xl:px-5 xl:py-3.5">
                         <Link href={`/calls/${call.id}`} className="font-semibold underline-offset-4 hover:text-copper hover:underline">
                           {who.name}
                         </Link>
@@ -93,15 +93,15 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
                           <span>{who.detail === who.name ? CHANNEL_LABEL[call.channel] : who.detail}</span>
                         </p>
                       </td>
-                      <td className="px-3 py-3.5 whitespace-nowrap text-muted">{formatDayTime(call.startedAt, zone)}</td>
-                      <td className="px-3 py-3.5 font-mono text-xs whitespace-nowrap">{formatDuration(call.durationSec)}</td>
-                      <td className="px-3 py-3.5">
+                      <td className="whitespace-nowrap text-muted xl:table-cell xl:px-3 xl:py-3.5">{formatDayTime(call.startedAt, zone)}</td>
+                      <td className="font-mono text-xs whitespace-nowrap xl:table-cell xl:px-3 xl:py-3.5">{formatDuration(call.durationSec)}</td>
+                      <td className="xl:table-cell xl:px-3 xl:py-3.5">
                         <OutcomeBadge outcome={call.outcome} status={call.status} />
                       </td>
-                      <td className="px-3 py-3.5">
+                      <td className="xl:table-cell xl:px-3 xl:py-3.5">
                         <SentimentTag sentiment={call.sentiment} />
                       </td>
-                      <td className="max-w-md px-5 py-3.5 text-muted">{call.summary ?? "Call in progress…"}</td>
+                      <td className="basis-full text-muted xl:table-cell xl:max-w-md xl:px-5 xl:py-3.5">{call.summary ?? "Call in progress…"}</td>
                     </tr>
                   );
                 })}

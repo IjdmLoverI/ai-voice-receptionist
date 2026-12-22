@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "@/core/nlu/entities";
-import { agentErrorResponse, isGatewayRequest, json, parseBody, problem } from "@/server/http";
+import { agentErrorResponse, isGatewayRequest, json, limiter, parseBody, problem, tooManyRequests } from "@/server/http";
 import { getRuntime } from "@/server/runtime";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,8 @@ const Body = z.object({
 
 /** Starts a call. Browser calls are open (demo); phone and simulated calls come from the gateway. */
 export async function POST(request: Request) {
+  const limited = tooManyRequests(request, limiter("start"));
+  if (limited) return limited;
   const parsed = await parseBody(request, Body);
   if ("response" in parsed) return parsed.response;
   const { channel, from, providerCallId } = parsed.data;

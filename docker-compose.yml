@@ -1,0 +1,24 @@
+# One command: docker compose up   ->   http://localhost:3204
+# Demo mode: no API keys, fictional data, SMS goes to a local outbox.
+services:
+  app:
+    build: .
+    ports:
+      - "${PORT:-3204}:3204"
+    environment:
+      LLM_PROVIDER: demo
+      SMS_PROVIDER: outbox
+      SETTINGS_READ_ONLY: "false"
+      DEMO_RESET_HOURS: "24"
+    volumes:
+      - demo-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3204/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  demo-data:

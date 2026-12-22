@@ -121,8 +121,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       </div>
 
       {/* Week grid on wider screens */}
-      <Card className="hidden overflow-x-auto md:block">
-        <div className="grid min-w-[880px] grid-cols-[56px_repeat(7,minmax(0,1fr))]">
+      <Card className="hidden md:block">
+        <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))]">
           <div className="border-b border-line" />
           {days.map((d) => {
             const today = d.hasSame(now, "day");

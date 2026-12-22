@@ -26,6 +26,6 @@ export default defineConfig({
     url: `http://localhost:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 300_000,
-    env: { DATA_DIR: dataDir, LLM_PROVIDER: "demo", SMS_PROVIDER: "outbox", NEXT_TELEMETRY_DISABLED: "1" },
+    env: { DATA_DIR: dataDir, LLM_PROVIDER: "demo", SMS_PROVIDER: "outbox", RATE_LIMIT_CALLS: "1000", RATE_LIMIT_TURNS: "5000", NEXT_TELEMETRY_DISABLED: "1" },
   },
 });

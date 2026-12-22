@@ -91,12 +91,12 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
         e.preventDefault();
         void save();
       }}
-      className="space-y-6"
+      className="min-w-0 space-y-6"
     >
-      <fieldset disabled={readOnly} className="space-y-6">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         <Card>
           <CardHeader title="Business" id="business-heading" />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
             <div>
               <label htmlFor="b-name" className={labelCls}>
                 Business name
@@ -138,7 +138,7 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
 
         <Card>
           <CardHeader title="Greeting and voice" />
-          <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor="greeting" className={labelCls}>
                 Greeting (the first thing callers hear)
@@ -287,10 +287,10 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
               </button>
             }
           />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-sm">
+          <div>
+            <table className="block w-full text-sm md:table">
               <caption className="sr-only">Services, durations and prices</caption>
-              <thead className="text-left text-xs text-muted">
+              <thead className="hidden text-left text-xs text-muted md:table-header-group">
                 <tr>
                   <th scope="col" className="px-5 py-2 font-medium">
                     Name
@@ -309,10 +309,10 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="block divide-y divide-line md:table-row-group">
                 {s.services.map((svc, i) => (
-                  <tr key={svc.id}>
-                    <td className="px-5 py-2">
+                  <tr key={svc.id} className="grid grid-cols-3 gap-2 px-5 py-3 md:table-row md:p-0">
+                    <td className="col-span-3 md:table-cell md:px-5 md:py-2">
                       <input
                         aria-label="Service name"
                         className={input}
@@ -321,18 +321,21 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
                       />
                     </td>
                     {(["durationMin", "bufferAfterMin", "priceUsd"] as const).map((key) => (
-                      <td key={key} className="px-2 py-2">
+                      <td key={key} className="md:table-cell md:px-2 md:py-2">
+                        <span className="mb-1 block text-xs text-muted md:hidden" aria-hidden="true">
+                          {key === "durationMin" ? "Minutes" : key === "bufferAfterMin" ? "Buffer after" : "Price, $"}
+                        </span>
                         <input
                           aria-label={`${svc.name} ${key === "durationMin" ? "duration in minutes" : key === "bufferAfterMin" ? "buffer minutes" : "price in dollars"}`}
                           type="number"
                           min={0}
-                          className={`${input} w-24`}
+                          className={`${input} md:w-24`}
                           value={svc[key]}
                           onChange={(e) => update((d) => void (d.services[i]![key] = Number(e.target.value)))}
                         />
                       </td>
                     ))}
-                    <td className="px-5 py-2 text-right">
+                    <td className="col-span-3 text-right md:table-cell md:px-5 md:py-2">
                       <button
                         type="button"
                         className={buttonClass.ghost}

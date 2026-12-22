@@ -51,7 +51,7 @@ export default async function CallDetailPage({ params }: { params: Promise<{ id:
         <p className="mt-1.5 text-[15px] leading-relaxed">{call.summary ?? "The call is still in progress."}</p>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardHeader title="Transcript and tool timeline" aside={<span className="text-xs text-muted">{call.turns.length} turns</span>} />
           <ol className="space-y-5 px-4 py-5 sm:px-6" aria-label="Transcript">

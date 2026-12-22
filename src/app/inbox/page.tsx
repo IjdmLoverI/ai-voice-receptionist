@@ -42,7 +42,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
           >
             <t.icon className="size-4" aria-hidden="true" />
             {t.label}
-            <span className="font-mono text-xs opacity-80">{t.count}</span>
+            <span className={`font-mono text-xs ${active === t.id ? "opacity-80" : ""}`}>{t.count}</span>
           </Link>
         ))}
       </nav>
