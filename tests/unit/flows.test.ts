@@ -233,6 +233,15 @@ describe("conversation flows (demo brain)", () => {
     expect(record.turns.find((t) => t.id === r.agentTurn.id)?.latency).toMatchObject({ roundTripMs: 120, ttsStartMs: 80 });
   });
 
+  it.each(["CF-482193", "CF-4821"])("cancels by confirmation code %s", async (code) => {
+    const existing = appointment({ code, serviceId: "beard", staffId: "jordan", start: "2026-11-10T18:00:00Z", end: "2026-11-10T18:20:00Z" });
+    const h = demoAgent(SAT_MORNING, [existing]);
+    const call = await h.call();
+    await call.say(`I need to cancel my appointment, the code is ${code}`);
+    await call.say("yes");
+    expect(await h.store.read((db) => db.appointments[0]!.status)).toBe("cancelled");
+  });
+
   it("finalises on hang-up with a summary and sentiment", async () => {
     const h = demoAgent(SAT_MORNING);
     const call = await h.call();

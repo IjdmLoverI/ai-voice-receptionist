@@ -31,7 +31,7 @@ for (const size of SIZES) {
     await say(page, size.phone, /You're all set/);
     await shot(page, size.label, "2-call");
     await say(page, "no, that's all, thanks", /Thanks for calling/);
-    await expect(transcript(page)).toContainText(/confirmation code is CF-\d{4}/);
+    await expect(transcript(page)).toContainText(/confirmation code is CF-\d{6}/);
 
     await page.getByRole("link", { name: /Open the transcript/ }).click({ timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1, name: size.name })).toBeVisible();

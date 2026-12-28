@@ -104,7 +104,7 @@
             },
             "code": {
               "type": "string",
-              "description": "Confirmation code, e.g. CF-4821."
+              "description": "Confirmation code, e.g. CF-482193."
             }
           },
           "required": [],

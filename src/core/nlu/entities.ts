@@ -203,6 +203,6 @@ export function extractOrdinal(text: string): number | undefined {
 }
 
 export function extractConfirmationCode(text: string): string | undefined {
-  const m = text.toUpperCase().match(/\b([A-Z]{2})[- ]?(\d{4})\b/);
+  const m = text.toUpperCase().match(/\b([A-Z]{2})[- ]?(\d{6}|\d{4})\b/);
   return m ? `${m[1]}-${m[2]}` : undefined;
 }

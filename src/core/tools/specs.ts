@@ -68,7 +68,7 @@ export const TOOL_SPECS: ToolSpec[] = [
       type: "object",
       properties: {
         phone: str("Phone number on the booking."),
-        code: str("Confirmation code, e.g. CF-4821."),
+        code: str("Confirmation code, e.g. CF-482193."),
       },
       required: [],
       additionalProperties: false,
