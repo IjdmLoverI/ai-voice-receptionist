@@ -28,8 +28,9 @@ const input =
   "w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-copper focus:outline-none disabled:opacity-60";
 const labelCls = "mb-1 block text-xs font-medium text-muted";
 
-export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings; readOnly: boolean }) {
+export function SettingsForm({ initial, lockedReason, canReset }: { initial: BusinessSettings; lockedReason?: string; canReset: boolean }) {
   const router = useRouter();
+  const readOnly = Boolean(lockedReason);
   const voices = useEnglishVoices();
   const [s, setS] = useState(initial);
   const [saving, setSaving] = useState(false);
@@ -165,12 +166,12 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
             </div>
             <div>
               <label htmlFor="phone-voice" className={labelCls}>
-                Phone voice id (ElevenLabs)
+                ElevenLabs voice id (Vapi export only)
               </label>
               <input
                 id="phone-voice"
                 className={input}
-                placeholder="Set ELEVENLABS_VOICE_ID or enter one here"
+                placeholder="The phone line uses ELEVENLABS_VOICE_ID"
                 value={s.voice.phoneVoiceId}
                 onChange={(e) => update((d) => void (d.voice.phoneVoiceId = e.target.value))}
               />
@@ -422,10 +423,13 @@ export function SettingsForm({ initial, readOnly }: { initial: BusinessSettings;
           <Save className="size-4" aria-hidden="true" />
           {saving ? "Saving…" : "Save settings"}
         </button>
-        <button type="button" className={buttonClass.secondary} onClick={() => void resetDemo()}>
-          <RotateCcw className="size-4" aria-hidden="true" />
-          Reset demo data
-        </button>
+        {canReset && (
+          <button type="button" className={buttonClass.secondary} onClick={() => void resetDemo()}>
+            <RotateCcw className="size-4" aria-hidden="true" />
+            Reset demo data
+          </button>
+        )}
+        {lockedReason && <p className="text-sm text-muted">{lockedReason}</p>}
         <div role="status" aria-live="polite" className="text-sm">
           {notice && (
             <span className={notice.tone === "ok" ? "text-fern" : "text-rose"}>

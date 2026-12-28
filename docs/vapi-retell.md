@@ -26,7 +26,7 @@ The caller's number from the platform (`call.customer.number` on Vapi, `call.fro
 
 1. Create an assistant from the JSON (Vapi dashboard → Assistants → import, or `POST https://api.vapi.ai/assistant` with the file as the body).
 2. Set the `server.secret` of each function tool to your `TOOLS_SECRET`.
-3. Pick the voice: the export uses ElevenLabs with `ELEVENLABS_VOICE_ID` (or the phone voice id from Settings).
+3. Pick the voice: the command-line export uses `ELEVENLABS_VOICE_ID`; without it, and in the dashboard download, the ElevenLabs voice id from Settings is used.
 4. Check the model. The export names Claude Opus 5.5; choose whichever model your Vapi account offers.
 5. Attach a phone number to the assistant.
 

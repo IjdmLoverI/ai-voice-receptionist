@@ -27,7 +27,7 @@ sequenceDiagram
 - **`Agent`** (`src/core/agent/agent.ts`) owns the call lifecycle: creating the record, one turn at a time per call (a per-call lock stops double submits), recording every tool call with its timing on the call's timeline, measuring per-turn latency, marking interrupted replies, and finalising the call (outcome, sentiment, summary) when a tool ends or transfers it, or the caller hangs up. Calls that go quiet are closed as abandoned.
 - **`Brain`** is the conversation policy. Both implementations call the same tools through `ctx.callTool`:
   - `DemoBrain` (`src/core/dialog/policy.ts`): deterministic NLU (`src/core/nlu`) and a slot-filling state machine with flows for booking, rescheduling, cancelling and messages, pending yes/no questions, side questions that return to the open question, misunderstanding counters that offer a transfer, and caller-ID confirmation on the phone.
-  - `AnthropicBrain` and `OpenAiBrain` (`src/core/llm`): a manual tool-calling loop over the Messages API (`@anthropic-ai/sdk`) or Chat Completions (`openai`). The Anthropic history is append-only: assistant content, thinking blocks included, is stored exactly as returned, and a barge-in becomes a note in the next user message instead of an edit. The stable instructions are cached; the date and caller ID go in a second system block.
+  - `AnthropicBrain` and `OpenAiBrain` (`src/core/llm`): a manual tool-calling loop over the Messages API (`@anthropic-ai/sdk`) or Chat Completions (`openai`). The Anthropic history is append-only: assistant content, thinking blocks included, is stored exactly as returned, and a barge-in becomes a note in the next user message instead of an edit; only a turn the model refused is left out. The stable instructions are cached; the date and caller ID go in a second system block.
 - **`Toolbox`** (`src/core/tools`): JSON-schema tool specs shared by Anthropic, OpenAI, Vapi and Retell, zod validation of every input (LLM output is untrusted), and handlers. Writes happen inside the store's lock, so availability is re-checked at booking time and two callers cannot take the same slot.
 
 ## Scheduling engine
@@ -66,4 +66,6 @@ See [telephony.md](telephony.md). The gateway is a thin transport: it turns audi
 - Twilio webhooks are signature-checked; media streams must carry a per-call HMAC token from our own TwiML.
 - Gateway → app calls use `GATEWAY_TOKEN`; platform tool webhooks use `TOOLS_SECRET`. Both are compared in constant time.
 - Exports never contain real secrets. The integrations panel shows modes, not keys.
-- The dashboard has no login in this demo; put it behind your SSO or basic auth before real data goes in.
+- The keyless demo has no login. `ADMIN_PASSWORD` puts the dashboard and its API behind basic auth (`src/proxy.ts`); set it before real data goes in.
+- Browser calls use the demo brain and the SMS outbox unless `WEB_CALLS_LIVE=true`.
+- A phone number is enough to find, move or cancel a booking; the confirmation code is optional. Ask for the code as well if your callers' bookings are sensitive.

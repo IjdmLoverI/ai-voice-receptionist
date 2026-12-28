@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { CallConsole } from "@/components/call/call-console";
 import { PageHeader } from "@/components/ui";
-import { llmProvider } from "@/core/runtime";
-import { readDb } from "@/server/runtime";
+import { getRuntime, readDb } from "@/server/runtime";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Try a call" };
@@ -20,6 +19,7 @@ const BRAIN_LABEL = { demo: "Demo NLU", anthropic: "Claude", openai: "OpenAI" } 
 
 export default async function CallPage() {
   const db = await readDb();
+  const { agentFor } = await getRuntime();
   return (
     <>
       <PageHeader
@@ -29,7 +29,7 @@ export default async function CallPage() {
       <CallConsole
         businessName={db.settings.business.name}
         voice={db.settings.voice}
-        brainLabel={BRAIN_LABEL[llmProvider(process.env)]}
+        brainLabel={BRAIN_LABEL[agentFor("web").brainKind]}
         suggestions={SUGGESTIONS}
       />
     </>

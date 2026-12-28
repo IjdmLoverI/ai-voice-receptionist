@@ -4,11 +4,18 @@ import type { z } from "zod";
 import { CallEndedError, CallNotFoundError } from "@/core/agent/agent";
 import { RateLimiter, clientKey } from "./rate-limit";
 
-const perMinute = (name: string, fallback: number) => Number(process.env[name]) || fallback;
-const limiters = globalThis as unknown as { __rl?: { start: RateLimiter; turn: RateLimiter } };
-/** Limits per address per minute; set RATE_LIMIT_CALLS / RATE_LIMIT_TURNS to change them. */
-export function limiter(kind: "start" | "turn"): RateLimiter {
-  limiters.__rl ??= { start: new RateLimiter(perMinute("RATE_LIMIT_CALLS", 20), 60_000), turn: new RateLimiter(perMinute("RATE_LIMIT_TURNS", 120), 60_000) };
+const limit = (name: string, fallback: number) => Number(process.env[name]) || fallback;
+const limiters = globalThis as unknown as { __rl?: Record<"start" | "turn" | "liveWeb", RateLimiter> };
+/**
+ * Limits per address per minute (RATE_LIMIT_CALLS, RATE_LIMIT_TURNS), and for all
+ * browser calls together per 24 hours when they use live providers (WEB_CALLS_PER_DAY).
+ */
+export function limiter(kind: "start" | "turn" | "liveWeb"): RateLimiter {
+  limiters.__rl ??= {
+    start: new RateLimiter(limit("RATE_LIMIT_CALLS", 20), 60_000),
+    turn: new RateLimiter(limit("RATE_LIMIT_TURNS", 120), 60_000),
+    liveWeb: new RateLimiter(limit("WEB_CALLS_PER_DAY", 50), 86_400_000),
+  };
   return limiters.__rl[kind];
 }
 

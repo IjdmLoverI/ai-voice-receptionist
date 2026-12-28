@@ -9,6 +9,7 @@ services:
       LLM_PROVIDER: demo
       SMS_PROVIDER: outbox
       SETTINGS_READ_ONLY: "false"
+      DEMO_RESET: "true"
       DEMO_RESET_HOURS: "24"
     volumes:
       - demo-data:/data

@@ -13,11 +13,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const parsed = await parseBody(request, Body);
   if ("response" in parsed) return parsed.response;
   try {
-    const { agent, store } = await getRuntime();
+    const { agentFor, store } = await getRuntime();
     const channel = await store.read((db) => db.calls.find((c) => c.id === id)?.channel);
     if (!channel) return problem(404, "call_not_found");
     if (channel !== "web" && !isGatewayRequest(request)) return problem(401, "unauthorized");
-    const call = await agent.endCall(id, parsed.data.metrics);
+    const call = await agentFor(channel).endCall(id, parsed.data.metrics);
     return json({ status: call.status, outcome: call.outcome, summary: call.summary, durationSec: call.durationSec });
   } catch (error) {
     return agentErrorResponse(error);
