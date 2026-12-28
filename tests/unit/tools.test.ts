@@ -75,7 +75,7 @@ describe("tool handlers", () => {
     const db = await store.read((d) => d);
     expect(db.appointments).toHaveLength(1);
     expect(db.appointments[0]).toMatchObject({ id: appointmentId, customerPhone: "+15035550142", callId: "call-1", start: "2026-11-10T23:00:00Z" });
-    expect(db.appointments[0]!.code).toMatch(/^CF-\d{4}$/);
+    expect(db.appointments[0]!.code).toMatch(/^CF-\d{6}$/);
     expect(db.outbox).toHaveLength(1);
     expect(db.outbox[0]).toMatchObject({ kind: "confirmation", provider: "outbox", status: "demo", callId: "call-1" });
   });
@@ -98,6 +98,19 @@ describe("tool handlers", () => {
     await toolbox.run("book_appointment", booking);
     const { output } = await toolbox.run("book_appointment", { ...booking, service: "beard" });
     expect(output).toMatchObject({ ok: false, error: "customer_already_booked" });
+  });
+
+  it("asks again instead of booking someone else when the stylist's name is unknown", async () => {
+    const existing = appointment({ serviceId: "beard", staffId: "jordan", start: "2026-11-10T18:00:00Z", end: "2026-11-10T18:20:00Z" });
+    const { toolbox, store } = testToolbox(SAT, settings(), [existing]);
+    const calls = [
+      await toolbox.run("check_availability", { service: "beard", date: "2026-11-10", staff: "Prya" }),
+      await toolbox.run("book_appointment", { ...booking, staff: "Prya" }),
+      await toolbox.run("reschedule_appointment", { appointment_id: existing.id, new_start: "2026-11-10T11:00:00-08:00", staff: "Prya" }),
+    ];
+    for (const { output } of calls) expect(output).toMatchObject({ ok: false, error: "unknown_staff", team: expect.arrayContaining(["Priya"]) });
+    expect(await store.read((d) => d.appointments)).toEqual([existing]);
+    expect((await toolbox.run("book_appointment", { ...booking, staff: "anyone" })).output.ok).toBe(true);
   });
 
   it("rejects incomplete phone numbers and times outside hours", async () => {

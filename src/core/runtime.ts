@@ -2,6 +2,7 @@ import path from "node:path";
 import { DateTime } from "luxon";
 import { Agent } from "./agent/agent";
 import type { Brain } from "./agent/brain";
+import type { Channel } from "./domain/types";
 import { GoogleCalendar, LocalCalendar, type CalendarSync } from "./adapters/calendar";
 import { OutboxSms, TwilioSms, type SmsSender } from "./adapters/sms";
 import { demoBusinessSettings } from "./demo/business";
@@ -112,6 +113,8 @@ export interface Runtime {
   store: Store;
   toolbox: Toolbox;
   agent: Agent;
+  /** Browser calls are open to anyone, so they stay on the demo brain and the SMS outbox unless WEB_CALLS_LIVE=true. */
+  agentFor(channel: Channel): Agent;
   now: () => DateTime;
 }
 
@@ -128,7 +131,12 @@ export function createRuntime(options: { env?: Env; store?: Store; now?: () => D
   const store =
     options.store ?? new JsonFileStore(path.join(dataDir(env), "store.json"), () => emptyDb(demoBusinessSettings(), now().toUTC().toISO()!));
   const onError = (scope: string, error: unknown) => console.error(`[receptionist:${scope}]`, error);
-  const toolbox = createToolbox({ store, sms: createSms(env), calendar: createCalendar(env), now, onError });
+  const calendar = createCalendar(env);
+  const toolbox = createToolbox({ store, sms: createSms(env), calendar, now, onError });
   const agent = new Agent({ store, toolbox, brain: options.brain ?? createBrain(env), now, onError });
-  return { store, toolbox, agent, now };
+  const webAgent =
+    env.WEB_CALLS_LIVE === "true"
+      ? agent
+      : new Agent({ store, toolbox: createToolbox({ store, sms: new OutboxSms(), calendar, now, onError }), brain: new DemoBrain(), now, onError });
+  return { store, toolbox, agent, agentFor: (channel) => (channel === "web" ? webAgent : agent), now };
 }

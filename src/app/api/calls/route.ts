@@ -19,9 +19,12 @@ export async function POST(request: Request) {
   if ("response" in parsed) return parsed.response;
   const { channel, from, providerCallId } = parsed.data;
   if (channel !== "web" && !isGatewayRequest(request)) return problem(401, "unauthorized");
+  if (channel === "web" && process.env.WEB_CALLS_LIVE === "true" && !limiter("liveWeb").allow("all")) {
+    return problem(429, "daily_limit", "The daily limit for browser calls is reached. Please try again tomorrow.");
+  }
   try {
-    const { agent } = await getRuntime();
-    const { call, greeting } = await agent.startCall({
+    const { agentFor } = await getRuntime();
+    const { call, greeting } = await agentFor(channel).startCall({
       channel,
       from: from ? (normalizePhone(from) ?? undefined) : undefined,
       providerCallId,

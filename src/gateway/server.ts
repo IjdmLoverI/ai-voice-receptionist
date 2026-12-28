@@ -57,8 +57,8 @@ export function createGateway(config: GatewayConfig): Gateway {
   }
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url ?? "/", "http://gateway.local");
     try {
+      const url = new URL(req.url ?? "/", "http://gateway.local");
       if (req.method === "GET" && url.pathname === "/health") {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok: true, stt: config.session.stt.name, tts: config.session.tts.name, calls: sessions.size }));
@@ -103,7 +103,12 @@ export function createGateway(config: GatewayConfig): Gateway {
 
   const wss = new WebSocketServer({ noServer: true });
   server.on("upgrade", (req, socket, head) => {
-    const { pathname } = new URL(req.url ?? "/", "http://gateway.local");
+    let pathname: string | undefined;
+    try {
+      pathname = new URL(req.url ?? "/", "http://gateway.local").pathname;
+    } catch {
+      // Not a URL we can parse, so not ours either.
+    }
     if (pathname !== "/twilio/media") {
       socket.destroy();
       return;

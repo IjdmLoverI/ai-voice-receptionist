@@ -3,6 +3,7 @@ import { ExportCard } from "@/components/settings/export-card";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { describeIntegrations } from "@/core/runtime";
+import { settingsLock } from "@/server/access";
 import { readDb } from "@/server/runtime";
 
 export const dynamic = "force-dynamic";
@@ -11,13 +12,12 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const db = await readDb();
   const integrations = describeIntegrations(process.env);
-  const readOnly = process.env.SETTINGS_READ_ONLY === "true";
 
   return (
     <>
       <PageHeader title="Settings" description="What the receptionist knows and how it sounds. Changes apply to the next call." />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <SettingsForm initial={db.settings} readOnly={readOnly} />
+        <SettingsForm initial={db.settings} lockedReason={settingsLock(process.env)} canReset={process.env.DEMO_RESET === "true"} />
         <div className="space-y-6">
           <Card>
             <CardHeader title="Integrations" />

@@ -111,13 +111,15 @@ describe("AnthropicBrain", () => {
     expect(r.call.summary).toBe("Caller said goodbye without booking.");
   });
 
-  it("handles a refusal without running tools", async () => {
-    const { fetchImpl } = mockFetch([claudeMessage([], "refusal")]);
+  it("handles a refusal without running tools and leaves the refused turn out of the next request", async () => {
+    const { fetchImpl, requests } = mockFetch([claudeMessage([], "refusal"), claudeMessage([{ type: "text", text: "We open at 9 AM." }], "end_turn")]);
     const h = setup(new AnthropicBrain({ client: new Anthropic({ apiKey: "k", fetch: fetchImpl, maxRetries: 0 }) }));
     const { call } = await h.agent.startCall({ channel: "web" });
     const r = await h.agent.handleTurn(call.id, { text: "something off-topic" });
     expect(r.agentTurn.text).toMatch(/front desk/);
     expect(r.events).toHaveLength(0);
+    await h.agent.handleTurn(call.id, { text: "When do you open?" });
+    expect(requests[1]!.body.messages).toEqual([{ role: "user", content: "When do you open?" }]);
   });
 
   it("falls back to an apology when the API fails", async () => {

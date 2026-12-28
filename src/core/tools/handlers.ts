@@ -13,7 +13,7 @@ import type {
 } from "../domain/types";
 import { searchKnowledge } from "../knowledge/kb";
 import { parseDateTime, partOfDayBounds } from "../nlu/datetime";
-import { formatPhone, lastFour, normalizePhone, resolveServiceId, resolveStaffId } from "../nlu/entities";
+import { formatPhone, lastFour, matchStaff, normalizePhone, resolveServiceId, resolveStaffId } from "../nlu/entities";
 import {
   describeProblem,
   evaluateSlot,
@@ -116,6 +116,14 @@ export function parseStart(input: string, settings: BusinessSettings, now: DateT
   return undefined;
 }
 
+/** The requested stylist's id, nothing for "anyone", or an error for a name that isn't on the team. */
+function requestedStaff(input: string | null | undefined, settings: BusinessSettings): { staffId?: string; error?: ToolOutput } {
+  if (!input) return {};
+  const staffId = resolveStaffId(input, settings);
+  if (staffId || matchStaff(input, settings) || /\bany\b/i.test(input)) return { staffId };
+  return { error: fail("unknown_staff", "No team member by that name.", { team: settings.staff.map((s) => s.name) }) };
+}
+
 function confirmationCode(settings: BusinessSettings, existing: Appointment[]): string {
   const initials =
     settings.business.name
@@ -125,7 +133,7 @@ function confirmationCode(settings: BusinessSettings, existing: Appointment[]): 
       .map((w) => w[0]!.toUpperCase())
       .join("") || "AP";
   for (;;) {
-    const code = `${initials}-${randomInt(1000, 10000)}`;
+    const code = `${initials}-${randomInt(100_000, 1_000_000)}`;
     if (!existing.some((a) => a.code === code)) return code;
   }
 }
@@ -239,10 +247,8 @@ export function createToolbox(deps: ToolDeps): Toolbox {
           return { output: fail("unknown_service", "Unknown service.", { services: settings.services.map((s) => s.name) }) };
         }
         const service = findService(settings, serviceId)!;
-        const staffId = input.staff ? resolveStaffId(input.staff, settings) : undefined;
-        if (input.staff && !staffId && !/any/i.test(input.staff)) {
-          return { output: fail("unknown_staff", "No team member by that name.", { team: settings.staff.map((s) => s.name) }) };
-        }
+        const { staffId, error } = requestedStaff(input.staff, settings);
+        if (error) return { output: error };
         const exclude = input.exclude_appointment_id ?? undefined;
         const local = ctx.now;
         const parsed = input.when ? parseDateTime(input.when, local, { expectTime: true }) : {};
@@ -330,7 +336,8 @@ export function createToolbox(deps: ToolDeps): Toolbox {
         const service = findService(settings, serviceId)!;
         const start = parseStart(input.start, settings, now());
         if (!start) return { error: fail("invalid_start", "Start time not understood. Use the start value from check_availability.") };
-        const staffId = input.staff ? resolveStaffId(input.staff, settings) : undefined;
+        const { staffId, error } = requestedStaff(input.staff, settings);
+        if (error) return { error };
         const end = start.plus({ minutes: service.durationMin });
         const clash = db.appointments.find(
           (a) => a.status === "booked" && a.customerPhone === phone && Date.parse(a.start) < end.toMillis() && start.toMillis() < Date.parse(a.end),
@@ -386,8 +393,9 @@ export function createToolbox(deps: ToolDeps): Toolbox {
         const start = parseStart(input.new_start, settings, now());
         if (!start) return { error: fail("invalid_start", "New start time not understood.") };
         const ctxS = scheduleCtx(db);
-        const requestedStaff = input.staff ? resolveStaffId(input.staff, settings) : undefined;
-        const tryStaff = requestedStaff ? [requestedStaff] : [appointment.staffId, undefined];
+        const { staffId: newStaff, error } = requestedStaff(input.staff, settings);
+        if (error) return { error };
+        const tryStaff = newStaff ? [newStaff] : [appointment.staffId, undefined];
         let slot: Slot | undefined;
         let problem: Parameters<typeof describeProblem>[0] = "conflict";
         for (const staffId of tryStaff) {

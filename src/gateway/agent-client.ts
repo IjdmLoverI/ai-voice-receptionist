@@ -18,7 +18,7 @@ export interface AgentClient {
 export class HttpAgentClient implements AgentClient {
   private readonly fetchImpl: typeof fetch;
 
-  constructor(private readonly config: { baseUrl: string; token?: string; fetch?: typeof fetch }) {
+  constructor(private readonly config: { baseUrl: string; token?: string; fetch?: typeof fetch; timeoutMs?: number }) {
     this.fetchImpl = config.fetch ?? fetch;
   }
 
@@ -27,6 +27,7 @@ export class HttpAgentClient implements AgentClient {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.config.token ?? "local-dev"}` },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(this.config.timeoutMs ?? 15_000),
     });
     if (!res.ok) throw new Error(`Agent API ${path} returned ${res.status}`);
     return (await res.json()) as T;

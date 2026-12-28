@@ -14,7 +14,7 @@ You need Docker. Nothing else.
 docker compose up
 ```
 
-Open <http://localhost:3204>. There is no login. Click **Try a call** and type, for example, "I'd like to book a beard trim". The call then shows up in the call log, the calendar and the SMS outbox. Data resets every 24 hours.
+Open <http://localhost:3204>. There is no login in demo mode. Click **Try a call** and type, for example, "I'd like to book a beard trim". The call then shows up in the call log, the calendar and the SMS outbox. Data resets every 24 hours.
 
 ## What it does
 
@@ -77,6 +77,7 @@ CI runs all of this, builds the image and starts it with `docker compose up` as 
 - The demo brain understands the salon's own services and common phrasing, not open conversation. Use Claude or OpenAI for that.
 - Data lives in one JSON file. For a real salon, replace `JsonFileStore` with a database behind the same `Store` interface.
 - Browser speech depends on the browser (Chrome works best). Typing always works.
+- Before you add live keys, set `ADMIN_PASSWORD`: it puts the dashboard and settings behind a login. Browser calls stay on the demo brain unless `WEB_CALLS_LIVE=true`. See [configuration](docs/configuration.md#password).
 - Live providers (Twilio, Deepgram, ElevenLabs, Google Calendar) are tested against mocks, not against real accounts.
 
 ## More

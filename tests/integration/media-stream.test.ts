@@ -1,3 +1,4 @@
+import net from "node:net";
 import { DateTime } from "luxon";
 import WebSocket from "ws";
 import { afterEach, describe, expect, it } from "vitest";
@@ -8,7 +9,7 @@ import { demoBusinessSettings } from "@/core/demo/business";
 import { DemoBrain } from "@/core/dialog/policy";
 import { MemoryStore, emptyDb } from "@/core/store/store";
 import { createToolbox } from "@/core/tools/handlers";
-import { InProcessAgentClient } from "@/gateway/agent-client";
+import { InProcessAgentClient, type AgentClient } from "@/gateway/agent-client";
 import { createGateway, type Gateway } from "@/gateway/server";
 import { simulateCall, type SimulatedLine } from "@/gateway/simulator";
 import { ScriptedStt, ToneTts } from "@/gateway/speech/demo";
@@ -34,17 +35,23 @@ afterEach(async () => {
   gateway = undefined;
 });
 
-async function setup(lines: SimulatedLine[]) {
+async function setup(lines: SimulatedLine[], patch: (agent: AgentClient) => Partial<AgentClient> = () => ({})) {
   const store = new MemoryStore(emptyDb(demoBusinessSettings(), NOW.toUTC().toISO()!));
   const now = () => NOW;
   const toolbox = createToolbox({ store, sms: new OutboxSms(), calendar: new LocalCalendar(), now });
   const agent = new Agent({ store, toolbox, brain: new DemoBrain(), now });
+  const client = new InProcessAgentClient(agent);
   const callControl = new RecordingCallControl();
   gateway = createGateway({
     port: 0,
     authToken: AUTH_TOKEN,
     session: {
-      agent: new InProcessAgentClient(agent),
+      agent: {
+        start: (input) => client.start(input),
+        turn: (id, input) => client.turn(id, input),
+        hangup: (id, metrics) => client.hangup(id, metrics),
+        ...patch(client),
+      },
       stt: new ScriptedStt(lines.map((l) => l.text)),
       tts: new ToneTts(),
       callControl,
@@ -53,6 +60,17 @@ async function setup(lines: SimulatedLine[]) {
   });
   const port = await gateway.listen();
   return { store, callControl, url: `http://localhost:${port}` };
+}
+
+/** Sends a raw request line, because fetch refuses to build a malformed one. Resolves when the gateway closes the socket. */
+function sendRaw(url: string, request: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(Number(new URL(url).port), "localhost", () => socket.write(request));
+    let answer = "";
+    socket.on("data", (data) => (answer += data.toString()));
+    socket.on("close", () => resolve(answer));
+    socket.on("error", reject);
+  });
 }
 
 describe("Twilio Media Streams session (simulated end to end)", () => {
@@ -81,6 +99,48 @@ describe("Twilio Media Streams session (simulated end to end)", () => {
     const measured = call.turns.filter((t) => t.role === "agent" && t.latency?.ttsStartMs !== undefined && t.latency.roundTripMs !== undefined);
     expect(measured.length).toBeGreaterThan(2);
   }, 30_000);
+
+  it("apologises for a failed turn and carries on with the call", async () => {
+    let turns = 0;
+    const { store, callControl, url } = await setup(LINES, (agent) => ({
+      turn: (id, input) => (++turns === 1 ? Promise.reject(new Error("HTTP 502")) : agent.turn(id, input)),
+    }));
+    const lines = [{ text: "Hello?" }, { text: "What are your hours on Saturday?" }, { text: "No, that's all, thanks" }];
+    const result = await simulateCall({ gatewayUrl: url, authToken: AUTH_TOKEN, from: "+15035550190", to: "+15035550100", lines });
+    expect(result.marks.length).toBeGreaterThanOrEqual(3);
+    expect(await store.read((d) => d.calls[0]!.turns.some((t) => t.role === "caller"))).toBe(true);
+    expect(callControl.actions).toEqual([]);
+  }, 30_000);
+
+  it("hangs up after two failed turns in a row", async () => {
+    const { callControl, url } = await setup(LINES, () => ({ turn: () => Promise.reject(new Error("HTTP 502")) }));
+    const result = await simulateCall({ gatewayUrl: url, authToken: AUTH_TOKEN, from: "+15035550190", to: "+15035550100", lines: LINES });
+    expect(result.closedByGateway).toBe(true);
+    expect(callControl.actions).toEqual([{ action: "hangup", callSid: result.callSid }]);
+  }, 30_000);
+
+  it("ignores what the caller adds while the goodbye is playing", async () => {
+    let turns = 0;
+    const lines: SimulatedLine[] = [{ text: "Goodbye" }, { text: "Bye bye", bargeIn: true }];
+    const { callControl, url } = await setup(lines, (agent) => ({
+      turn: (id, input) => {
+        turns++;
+        return agent.turn(id, input);
+      },
+    }));
+    const result = await simulateCall({ gatewayUrl: url, authToken: AUTH_TOKEN, from: "+15035550190", to: "+15035550100", lines });
+    expect(turns).toBe(1);
+    expect(result.marks).toHaveLength(2);
+    expect(callControl.actions).toEqual([{ action: "hangup", callSid: result.callSid }]);
+  }, 30_000);
+
+  it("survives malformed request targets", async () => {
+    const { url } = await setup([]);
+    expect(await sendRaw(url, "GET // HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")).toMatch(/^HTTP\/1\.1 500/);
+    const upgrade = "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==";
+    expect(await sendRaw(url, `GET // HTTP/1.1\r\nHost: x\r\n${upgrade}\r\n\r\n`)).toBe("");
+    expect((await fetch(`${url}/health`)).status).toBe(200);
+  });
 
   it("rejects an unsigned or wrongly signed voice webhook", async () => {
     const { url } = await setup([]);

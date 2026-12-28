@@ -262,7 +262,7 @@ function frontDeskAppointment(
   const created = isoInstant(createdAt);
   return {
     id: randomUUID(),
-    code: `CF-${String(1000 + Math.abs(hash(customerName + start.toISO())) % 9000)}`,
+    code: `CF-${String(100_000 + (Math.abs(hash(customerName + start.toISO())) % 900_000))}`,
     serviceId,
     staffId,
     start: isoInstant(start),

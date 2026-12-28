@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import type { ClientMetrics } from "../core/agent/agent";
 import type { Turn } from "../core/domain/types";
-import type { AgentClient } from "./agent-client";
+import type { AgentClient, AgentTurnResult } from "./agent-client";
 import { FRAME_BYTES, durationMs, rms } from "./audio/mulaw";
 import { EnergyVad, type VadOptions } from "./audio/vad";
 import type { SttProvider, SttStream, TtsProvider } from "./speech/types";
@@ -45,6 +46,9 @@ interface TwilioMessage {
   dtmf?: { digit: string };
 }
 
+const TURN_FAILED = "Sorry, I'm having trouble on my end. Could you say that again?";
+const TURN_FAILED_TWICE = "I'm sorry, we're having technical trouble. Please call back in a few minutes. Goodbye.";
+
 /**
  * One Twilio Media Streams connection: caller audio -> STT -> agent -> TTS -> audio back,
  * with barge-in (clear the queued audio when the caller talks over the agent).
@@ -62,7 +66,10 @@ export class MediaSession {
   private lastVoiceAt = 0;
   private busy = false;
   private queued: string[] = [];
+  private failedTurns = 0;
   private afterPlayback?: () => Promise<void>;
+  /** The last line of the call is being spoken; anything the caller adds is not a new turn. */
+  private ending = false;
   private closed = false;
   private readonly now: () => number;
 
@@ -180,7 +187,7 @@ export class MediaSession {
     if (!this.callId || this.closed) return;
     this.busy = true;
     try {
-      while (this.queued.length && !this.closed) {
+      while (this.queued.length && !this.closed && !this.ending) {
         const text = this.queued.splice(0).join(" ");
         await this.runTurn(text);
       }
@@ -196,27 +203,54 @@ export class MediaSession {
     const metrics = this.metrics;
     this.metrics = undefined;
     const sentAt = this.now();
-    const result = await this.deps.agent.turn(this.callId!, { text, interruption, metrics });
+    let result: AgentTurnResult;
+    try {
+      result = await this.deps.agent.turn(this.callId!, { text, interruption, metrics });
+    } catch (error) {
+      this.log(`turn failed: ${(error as Error).message}`);
+      await this.turnFailed();
+      return;
+    }
+    this.failedTurns = 0;
     const receivedAt = this.now();
     this.metrics = { turnId: result.agentTurn.id, sttMs, roundTripMs: Math.round(receivedAt - sentAt) };
     this.log(`caller: ${text} | agent: ${result.agentTurn.text}`);
 
     if (result.control?.action === "transfer" && result.control.transferTo) {
       const to = result.control.transferTo;
-      this.afterPlayback = async () => {
+      this.finishAfterPlayback(async () => {
         await this.deps.callControl.transfer(this.callSid!, to).catch((e: Error) => this.log(`transfer failed: ${e.message}`));
-        await this.shutdown();
-      };
+      });
     } else if (result.ended) {
-      this.afterPlayback = async () => {
-        await this.deps.callControl.hangup(this.callSid!).catch((e: Error) => this.log(`hangup failed: ${e.message}`));
-        await this.shutdown();
-      };
+      this.hangupAfterPlayback();
     }
     await this.say(result.agentTurn, receivedAt);
   }
 
-  private async say(turn: Turn, receivedAt: number) {
+  /** The agent could not answer: apologise once, and end the call if the next turn fails too. */
+  private async turnFailed() {
+    if (this.closed) return;
+    this.failedTurns += 1;
+    const last = this.failedTurns > 1;
+    if (last) this.hangupAfterPlayback();
+    await this.say({ id: randomUUID(), text: last ? TURN_FAILED_TWICE : TURN_FAILED }, this.now());
+  }
+
+  private hangupAfterPlayback() {
+    this.finishAfterPlayback(async () => {
+      await this.deps.callControl.hangup(this.callSid!).catch((e: Error) => this.log(`hangup failed: ${e.message}`));
+    });
+  }
+
+  private finishAfterPlayback(action: () => Promise<void>) {
+    this.ending = true;
+    this.afterPlayback = async () => {
+      await action();
+      await this.shutdown();
+    };
+  }
+
+  private async say(turn: Pick<Turn, "id" | "text">, receivedAt: number) {
     this.speaking?.abort.abort();
     const speaking: Speaking = { turnId: turn.id, text: turn.text, startedAt: 0, bytes: 0, done: false, abort: new AbortController() };
     this.speaking = speaking;
