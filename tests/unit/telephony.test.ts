@@ -1,5 +1,6 @@
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
+import { HttpAgentClient } from "@/gateway/agent-client";
 import { FRAME_BYTES, concat, decode, decodeSample, durationMs, encode, encodeSample, rms, silence, toFrames, tone } from "@/gateway/audio/mulaw";
 import { EnergyVad } from "@/gateway/audio/vad";
 import { DeepgramStt } from "@/gateway/speech/deepgram";
@@ -110,6 +111,15 @@ describe("TwilioCallControl", () => {
     expect((fetchMock.mock.calls[0]![1].body as URLSearchParams).get("Twiml")).toContain("<Dial>+15035550101</Dial>");
     expect((fetchMock.mock.calls[1]![1].body as URLSearchParams).get("Status")).toBe("completed");
   });
+});
+
+describe("HttpAgentClient", () => {
+  it("gives up on an app that never answers", async () => {
+    const hanging = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => init.signal?.addEventListener("abort", () => reject(init.signal!.reason)))) as unknown as typeof fetch;
+    const client = new HttpAgentClient({ baseUrl: "http://app.local", fetch: hanging, timeoutMs: 20 });
+    await expect(client.turn("c1", { text: "hello" })).rejects.toThrow(/timeout/i);
+  }, 2000);
 });
 
 class FakeSocket extends EventEmitter implements SocketLike {

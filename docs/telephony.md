@@ -15,8 +15,9 @@ gateway ◀──reply text── web app ; gateway ──text──▶ ElevenLa
 2. On the socket's `start` message the gateway verifies that token, so only streams created by our own signed webhook are accepted, then starts the call on the web app (`POST /api/calls`, channel `phone`, authenticated with `GATEWAY_TOKEN`) and speaks the greeting.
 3. Caller audio goes to the STT stream. When Deepgram reports the end of an utterance, the text becomes a turn on the web app. The reply goes to TTS; audio returns as 160-byte μ-law frames followed by a `mark` named after the turn.
 4. **Barge-in**: if the caller starts talking while a reply is still playing (energy VAD on the inbound frames, or Deepgram's `SpeechStarted`), the gateway sends Twilio a `clear` message, stops TTS, and tells the agent how much of the reply was heard. The transcript shows the reply as interrupted, and the LLM gets a note instead of an edited history.
-5. When the agent calls `transfer_call`, the gateway waits for the goodbye line to finish playing (the mark echo) and then redirects the live call with `<Dial>` through Twilio's REST API. `end_call` hangs up the same way.
-6. Each turn records latency: speech end to final transcript, round trip to the agent, and reply to first audio byte. The dashboard shows them per turn.
+5. If a turn fails (the web app is down, returns an error or takes longer than 15 seconds), the caller hears a short apology and can try again. After a second failure in a row the gateway says goodbye and hangs up.
+6. When the agent calls `transfer_call`, the gateway waits for the goodbye line to finish playing (the mark echo) and then redirects the live call with `<Dial>` through Twilio's REST API. `end_call` hangs up the same way.
+7. Each turn records latency: speech end to final transcript, round trip to the agent, and reply to first audio byte. The dashboard shows them per turn.
 
 ## Run it
 
@@ -34,8 +35,11 @@ Set in the environment of both processes (see `.env.example`):
 | `TWILIO_PHONE_NUMBER` | A voice- and SMS-capable number you buy in Twilio |
 | `GATEWAY_PUBLIC_URL` | The tunnel or host URL, e.g. `https://receptionist-gw.example.com` |
 | `GATEWAY_TOKEN` | Any long random string, same value for the app and the gateway |
+| `ADMIN_PASSWORD` | A long random password for the dashboard (web app only) |
 | `DEEPGRAM_API_KEY` | Deepgram Console → API keys |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | ElevenLabs → Profile → API key; Voice library → voice id |
+
+A real line stores callers' names, numbers and transcripts, and the settings hold the number calls are transferred to. `ADMIN_PASSWORD` puts both behind a login; the gateway keeps working with its own token. Without it the pages are open to anyone who can reach the app, and saving settings is refused. See [configuration](configuration.md#password).
 
 In the Twilio Console, open the phone number and set **A call comes in** to *Webhook*, `POST`, `https://<GATEWAY_PUBLIC_URL>/twilio/voice`. Optionally set the status callback to `/twilio/status`.
 
