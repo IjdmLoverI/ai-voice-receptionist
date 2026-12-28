@@ -111,14 +111,15 @@ export function CallConsole({
   }, []);
 
   const finishCall = useCallback(
-    async (info: { status: CallStatus; outcome?: CallOutcome }) => {
+    async (id: string, info: { status: CallStatus; outcome?: CallOutcome }) => {
+      // A late speech or timer callback of the previous call must not end the new one.
+      if (callIdRef.current !== id) return;
       window.clearTimeout(finishTimerRef.current);
       setPhase("ended");
       setActivity("idle");
       setEnding(info);
-      const id = callIdRef.current;
       const metrics = takeMetrics();
-      if (id && metrics) {
+      if (metrics) {
         await fetch(`/api/calls/${id}/hangup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metrics }) }).catch(() => undefined);
       }
     },
@@ -191,8 +192,16 @@ export function CallConsole({
     setTurns([]);
     setEvents([]);
     setEnding(undefined);
+    window.clearTimeout(finishTimerRef.current);
+    setCallId(undefined);
+    callIdRef.current = undefined;
     try {
       const res = await fetch("/api/calls", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: "web" }) });
+      if (res.status === 429) {
+        setPhase("idle");
+        setError(((await res.json()) as { message: string }).message);
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as { callId: string; greeting: Turn };
       setCallId(data.callId);
@@ -232,7 +241,7 @@ export function CallConsole({
         const roundTripMs = Math.round(performance.now() - t0);
         if (res.status === 409) {
           setTurns((list) => list.filter((t) => t.id !== tempId));
-          await finishCall({ status: "completed" });
+          await finishCall(id, { status: "completed" });
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -250,11 +259,9 @@ export function CallConsole({
         metricsRef.current = { turnId: data.agentTurn.id, roundTripMs, sttMs };
         const receivedAt = performance.now();
         if (data.ended) {
-          speak(agentTurn, receivedAt, () => void finishCall({ status: data.status, outcome: data.outcome }));
-          finishTimerRef.current = window.setTimeout(
-            () => void finishCall({ status: data.status, outcome: data.outcome }),
-            estimatedSpeechMs(agentTurn.text, voice.rate) + 1500,
-          );
+          const finish = () => void finishCall(id, { status: data.status, outcome: data.outcome });
+          finishTimerRef.current = window.setTimeout(finish, estimatedSpeechMs(agentTurn.text, voice.rate) + 1500);
+          speak(agentTurn, receivedAt, finish);
         } else {
           speak(agentTurn, receivedAt);
         }
@@ -274,6 +281,7 @@ export function CallConsole({
   const hangUp = useCallback(async () => {
     bargeIn();
     recognizerRef.current?.abort();
+    window.clearTimeout(finishTimerRef.current);
     const id = callIdRef.current;
     setPhase("ended");
     setActivity("idle");

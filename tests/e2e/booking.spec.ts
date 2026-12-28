@@ -14,7 +14,7 @@ test.describe("browser call page", () => {
     await say(page, "yes please", /first and last name/);
     await say(page, name, /phone number/);
     await say(page, phone, /You're all set/);
-    await expect(transcript(page)).toContainText(/confirmation code is CF-\d{4}/);
+    await expect(transcript(page)).toContainText(/confirmation code is CF-\d{6}/);
     await expect(page.getByRole("region", { name: "Tool calls" }).getByText("Book appointment")).toBeVisible();
 
     await say(page, "no, that's all, thanks", /Thanks for calling/);
@@ -52,6 +52,17 @@ test.describe("browser call page", () => {
 
     await page.goto("/inbox");
     await expect(page.getByText("Please call me back about a color correction")).toBeVisible();
+  });
+
+  test("a finished call does not end the next one", async ({ page }) => {
+    await page.clock.install();
+    await startCall(page);
+    await say(page, "no, that's all, thanks", /Thanks for calling/);
+    await expect(page.getByTestId("call-status")).toHaveText("Call ended");
+    await page.getByRole("button", { name: "Call again" }).click();
+    await expect(page.getByTestId("call-status")).toContainText("Connected");
+    await page.clock.runFor(15_000);
+    await expect(page.getByTestId("call-status")).toContainText("Connected");
   });
 
   test("suggestion chips send a line and the call can be driven by keyboard", async ({ page }) => {
