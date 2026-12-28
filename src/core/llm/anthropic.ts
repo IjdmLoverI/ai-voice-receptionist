@@ -30,7 +30,8 @@ function anthropicTools(): Anthropic.Beta.BetaTool[] {
 /**
  * Claude with tool calling, on a manual loop so every tool call goes through the
  * call's tool timeline. History is append-only: the assistant content (thinking
- * blocks included) is stored exactly as returned and never edited.
+ * blocks included) is stored exactly as returned and never edited. Only a turn
+ * the model refused is left out.
  */
 export class AnthropicBrain implements Brain {
   readonly kind = "anthropic" as const;
@@ -72,7 +73,8 @@ export class AnthropicBrain implements Brain {
   }
 
   async respond(ctx: BrainContext, raw: unknown, callerText: string): Promise<BrainReply> {
-    const history = [...((raw as AnthropicState | undefined)?.history ?? [])];
+    const earlier = (raw as AnthropicState | undefined)?.history ?? [];
+    const history = [...earlier];
     const note = interruptionNote(ctx);
     history.push({ role: "user", content: note ? `${note}\n${callerText}` : callerText });
 
@@ -85,12 +87,13 @@ export class AnthropicBrain implements Brain {
       const started = performance.now();
       const response = await this.create(system, history);
       llmMs += performance.now() - started;
-      history.push({ role: "assistant", content: response.content });
 
       if (response.stop_reason === "refusal") {
-        spoken.push("Sorry, I can't help with that one. I can take a message or connect you with the front desk.");
-        break;
+        // A declined turn left in the history gets the next turns declined too.
+        const text = "Sorry, I can't help with that one. I can take a message or connect you with the front desk.";
+        return { text, state: { history: earlier } satisfies AnthropicState, understandMs: Math.round(llmMs) };
       }
+      history.push({ role: "assistant", content: response.content });
       for (const block of response.content) if (block.type === "text" && block.text.trim()) spoken.push(block.text.trim());
 
       const toolUses = response.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
